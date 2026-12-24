@@ -1,0 +1,9 @@
+node_modules/
+build/
+build-local/
+out/
+.gradle/
+local.properties
+*.keystore
+!app/debug.keystore
+app/src/main/assets/www/

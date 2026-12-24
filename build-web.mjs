@@ -1,0 +1,6 @@
+// 把 web/ 和用到的函式庫放進 App 的 assets/www（離線可用）。用法：npm ci && node build-web.mjs
+import fs from 'fs'; import path from 'path';
+const out = 'app/src/main/assets/www', M = 'node_modules/', J = 'three/examples/jsm/'; fs.rmSync(out, { recursive: true, force: true }); fs.cpSync('web', out, { recursive: true });
+for (const f of ['three/build/three.core.js', 'three/build/three.module.js', ...['controls/OrbitControls.js', 'controls/TransformControls.js', 'environments/RoomEnvironment.js', 'lines/LineSegmentsGeometry.js', 'lines/LineMaterial.js', 'lines/LineSegments2.js', 'loaders/STLLoader.js', 'loaders/OBJLoader.js', 'loaders/GLTFLoader.js', 'exporters/GLTFExporter.js', 'utils/BufferGeometryUtils.js', 'utils/SkeletonUtils.js'].map(x => J + x), 'three-mesh-bvh/build/index.module.js', 'three-bvh-csg/build/index.module.js', 'mp4-muxer/build/mp4-muxer.mjs', 'three/LICENSE', 'three-mesh-bvh/LICENSE', 'three-bvh-csg/LICENSE', 'mp4-muxer/LICENSE']) { const d = path.join(out, 'npm', f); fs.mkdirSync(path.dirname(d), { recursive: true }); fs.copyFileSync(M + f, d); }
+const h = out + '/index.html', s = fs.readFileSync(h, 'utf8').replace(/https:\/\/cdn\.jsdelivr\.net\/npm\/([\w-]+)@[\d.]+\//g, './npm/$1/'); if (s.includes('jsdelivr')) throw Error('還有外部網址'); fs.writeFileSync(h, s);
+console.log('assets/www 完成');

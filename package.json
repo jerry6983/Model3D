@@ -1,0 +1,1 @@
+{"name":"model3d-web","private":true,"type":"module","dependencies":{"three":"0.187.0","three-bvh-csg":"0.0.18","three-mesh-bvh":"0.9.18","mp4-muxer":"5.2.2"}}
