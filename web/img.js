@@ -138,18 +138,7 @@ export function buildParts(r) {
   const ps = (Array.isArray(r) ? r : r?.parts || []).filter(p => p && typeof p === 'object').slice(0, 80).map(part); if (!ps.length) throw { code: 'invalid_json' };
   return { name: String(r.name || 'AI 模型').slice(0, 30), parts: ps };
 }
-// App 裡用使用者自己的 Anthropic API 金鑰直接詢問 Claude
-async function askAPI(prompt, blob, { signal, onText }) {
-  const { key, model } = JSON.parse(window.AndroidApp.getAI() || '{}'); if (!key) throw { code: 'no_key' };
-  const b64 = await new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
-  const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model, max_tokens: 16000, stream: true, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64 } }, { type: 'text', text: prompt }] }] }) });
-  if (!res.ok) { const e = await res.json().catch(() => null), msg = e?.error?.message || ''; throw { code: res.status === 401 ? 'bad_key' : res.status === 429 || res.status === 529 ? 'rate_limited' : /credit|billing/i.test(msg) ? 'no_credit' : 'api', message: msg }; }
-  const rd = res.body.getReader(), dec = new TextDecoder(); let buf = '', text = '';
-  for (;;) { const { done, value } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); const L = buf.split('\n'); buf = L.pop(); for (const l of L) if (l.startsWith('data:')) { const j = JSON.parse(l.slice(5)); if (j.type === 'error') throw { code: 'api', message: j.error?.message }; if (j.delta?.type === 'text_delta') { text += j.delta.text; onText({ text }); } } }
-  try { return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { throw { code: 'invalid_json' }; }
-}
 export async function aiModel(im, hint, { signal, onCount }) {
-  if (window.AndroidApp) { const b = await new Promise(r => im.ai.toBlob(r, 'image/jpeg', .9)); return buildParts(await askAPI(PROMPT + (hint ? '\n\nThe person adds this request about the model: ' + hint : ''), b, { signal, onText: ({ text }) => onCount((text.match(/"shape"/g) || []).length) })); }
   const sample = window.claude?.use ? await window.claude.use('sample') : null, lim = sample && await sample.limits().catch(() => null);
   if (!lim?.images) throw { code: 'images_unavailable' };
   const blob = await new Promise(r => im.ai.toBlob(r, 'image/jpeg', .9));

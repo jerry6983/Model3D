@@ -1,4 +1,4 @@
-package com.jerrychi.model3d;
+package tw.xiaobenzhang.model3d;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -6,15 +6,12 @@ import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.provider.OpenableColumns;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.view.View;
 import android.view.WindowInsets;
@@ -36,7 +33,6 @@ import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -45,10 +41,6 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
 
 /** 把打包在 App 裡的編輯器顯示出來，並提供存檔、分享、選檔、返回鍵。 */
 public class MainActivity extends Activity {
@@ -62,6 +54,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picker;
     private long lastBack;
     private boolean pageReady;
+    private Shop shop;
 
     private static class Out { Uri uri; OutputStream os; String mime, where; }
     private static class In { Uri uri; String name, type; }
@@ -76,6 +69,9 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         root = new FrameLayout(this);
         root.setBackgroundColor(getResources().getColor(R.color.bar, getTheme()));
+        shop = new Shop(this, new Runnable() { @Override public void run() {
+            runOnUiThread(new Runnable() { @Override public void run() { if (pageReady) web.evaluateJavascript("window.onShop&&onShop()", null); } });
+        } });
         web = new WebView(this);
         web.setBackgroundColor(getResources().getColor(R.color.bg, getTheme()));
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
@@ -111,7 +107,8 @@ public class MainActivity extends Activity {
     private class Client extends WebViewClient {
         @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
-            if (!HOST.equals(u.getHost())) return null;
+            if (!"http".equals(u.getScheme()) && !"https".equals(u.getScheme())) return null; // blob:、data: 是頁面自己產生的
+            if (!HOST.equals(u.getHost())) return gone(); // 不連任何外部網站
             String p = u.getPath() == null ? "/" : u.getPath();
             try {
                 if (p.startsWith("/incoming/")) {
@@ -119,6 +116,9 @@ public class MainActivity extends Activity {
                     if (in != null) return ok(in.type, getContentResolver().openInputStream(in.uri));
                 } else if (!p.contains("..")) return ok(type(p), getAssets().open("www" + ("/".equals(p) ? "/index.html" : p)));
             } catch (Exception e) { /* 下面回 404 */ }
+            return gone();
+        }
+        private WebResourceResponse gone() {
             return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<String, String>(), new ByteArrayInputStream(new byte[0]));
         }
         private WebResourceResponse ok(String type, InputStream in) {
@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
         });
     }
     @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); if (BuildConfig.PAYWALL) shop.refresh(); }
     @Override protected void onDestroy() { root.removeView(web); web.destroy(); super.onDestroy(); }
 
     // ---- 給網頁呼叫的功能（在背景執行緒執行）----
@@ -252,27 +252,13 @@ public class MainActivity extends Activity {
                 d.setSystemUiVisibility(light ? f | bars : f & ~bars);
             } });
         }
-        // API 金鑰：用手機安全晶片保管的鑰匙加密
-        @JavascriptInterface public void setAI(String json) {
+        // 專業版
+        @JavascriptInterface public String shop() {
             try {
-                Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.ENCRYPT_MODE, key());
-                prefs().edit().putString("ai", Base64.encodeToString(c.getIV(), Base64.NO_WRAP) + ":" + Base64.encodeToString(c.doFinal(json.getBytes("UTF-8")), Base64.NO_WRAP)).apply();
-            } catch (Exception e) { prefs().edit().remove("ai").apply(); }
-        }
-        @JavascriptInterface public String getAI() {
-            try {
-                String[] p = prefs().getString("ai", "").split(":"); if (p.length != 2) return "{}";
-                Cipher c = Cipher.getInstance("AES/GCM/NoPadding"); c.init(Cipher.DECRYPT_MODE, key(), new GCMParameterSpec(128, Base64.decode(p[0], Base64.NO_WRAP)));
-                return new String(c.doFinal(Base64.decode(p[1], Base64.NO_WRAP)), "UTF-8");
+                return new JSONObject().put("paywall", BuildConfig.PAYWALL).put("ok", !BuildConfig.PAYWALL || shop.owned()).put("price", shop.price()).put("msg", shop.message()).put("tell", shop.takeTell()).toString();
             } catch (Exception e) { return "{}"; }
         }
-        private SharedPreferences prefs() { return getSharedPreferences("ai", MODE_PRIVATE); }
-        private SecretKey key() throws Exception {
-            KeyStore k = KeyStore.getInstance("AndroidKeyStore"); k.load(null);
-            if (k.containsAlias("ai")) return (SecretKey) k.getKey("ai", null);
-            KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-            g.init(new KeyGenParameterSpec.Builder("ai", KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
-            return g.generateKey();
-        }
+        @JavascriptInterface public void buy() { runOnUiThread(new Runnable() { @Override public void run() { shop.buy(MainActivity.this); } }); }
+        @JavascriptInterface public void restore() { runOnUiThread(new Runnable() { @Override public void run() { shop.refresh(); } }); }
     }
 }

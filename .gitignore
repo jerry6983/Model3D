@@ -7,3 +7,5 @@ local.properties
 *.keystore
 !app/debug.keystore
 app/src/main/assets/www/
+keystore.properties
+*.jks
