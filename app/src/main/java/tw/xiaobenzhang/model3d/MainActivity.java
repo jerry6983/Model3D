@@ -129,6 +129,7 @@ public class MainActivity extends Activity {
         private String type(String p) {
             if (p.endsWith(".html") || p.equals("/")) return "text/html";
             if (p.endsWith(".js") || p.endsWith(".mjs")) return "text/javascript";
+            if (p.endsWith(".webp")) return "image/webp";
             return "application/octet-stream";
         }
         // API 24 起的方法；備用編譯法的 android.jar 是 API 23，所以不寫 @Override

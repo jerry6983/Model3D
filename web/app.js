@@ -16,7 +16,7 @@ const APP = window.AndroidApp; // 只有在 Android App 裡才有
 // 專業版（只有上架的 App 會鎖；網頁版和測試版全部開放）
 const shop = () => APP ? JSON.parse(APP.shop()) : { paywall: false, ok: true };
 const PRO = () => shop().ok, tag = () => PRO() ? '' : '〔專業版〕';
-const HOT = '#22dcff'; // 選取色：和綠墊、暖色模型都分得開
+const HOT = '#1d62f0'; // 選取色：和薄荷綠桌面、暖色模型都分得開
 
 // ---- 圖示 ----
 const IC = {
@@ -29,6 +29,8 @@ const IC = {
   open: 'M3 19V5h6l2 3h10v11z', save: 'M12 3v12M8 11l4 4 4-4M4 17v4h16v-4', fresh: 'M6 3h8l4 4v14H6zM12 10v6M9 13h6', eye: 'M12 5C6 5 2 12 2 12s4 7 10 7 10-7 10-7-4-7-10-7zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6', lock: 'M6 11h12v9H6zM9 11V7a3 3 0 0 1 6 0v4', cam: 'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   box: 'M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9', sphere: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12c3 4 15 4 18 0', cylinder: 'M5 6c0-4 14-4 14 0v12c0 4-14 4-14 0zM5 6c0 4 14 4 14 0', cone: 'M12 3 4.500 17c0 5 15 5 15 0zM4.500 17c1-3 14-3 15 0', capsule: 'M7 8a5 5 0 0 1 10 0v8a5 5 0 0 1-10 0zM7 8c1 3 9 3 10 0', tube: 'M4 7c0-5 16-5 16 0v10c0 5-16 5-16 0zM4 7c0 5 16 5 16 0M8.500 7c0-2 7-2 7 0s-7 2-7 0', torus: 'M12 5C6 5 2 8 2 12s4 7 10 7 10-3 10-7-4-7-10-7M8 11c1 3 7 3 8 0M9 12c1-2 5-2 6 0', wedge: 'M3 18h13l5-5V5zM16 18V9.500L21 5M3 18', pyramid: 'M12 3 3 17l9 4 9-4zM12 3v18', stairs: 'M3 20h18V5h-6v5H9v5H3z', star: 'm12 3 2.700 5.800 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3.100 1.200-6.200L3 9.600l6.300-.8z', heart: 'M12 20C2 13 3 5 8 5c2 0 4 2 4 4 0-2 2-4 4-4 5 0 6 8-4 15z', plane: 'M7 7h14l-4 10H3zM12 12h0', magic: 'M5 19 15 9M13 7l4 4M17 3v4M15 5h4M6 4v4M4 6h4M19 14v4M17 16h4', relief: 'M3 19h18M3 15c3 0 3-7 6-7s3 4 5 4 2-3 4-3 2 6 3 6', text: 'M5 6V4h14v2M12 4v16M9 20h6', img: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01', pen: 'M4 18 8 6l10 2 2 9zM8 6h.01M18 8h.01'
 };
+const paint = e => e.style.setProperty('--v', (e.value - e.min) / (e.max - e.min) * 100 + '%'), paintAll = b => b.querySelectorAll('input[type=range]').forEach(paint);
+addEventListener('input', e => { if (e.target.type === 'range') paint(e.target); }, true);
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IC[k]}"/></svg>`;
 
 // ---- 場景 ----
@@ -41,32 +43,41 @@ camera.position.set(95, 105, 165);
 { const p = new THREE.PMREMGenerator(renderer); scene.environment = p.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .55; }
 const sun = new THREE.DirectionalLight('#fff4e4', 2.1); sun.position.set(80, 170, 90); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -150, right: 150, top: 150, bottom: -150, near: 10, far: 500 }); sun.shadow.normalBias = .6; scene.add(sun);
-const mat = (() => { // 切割墊：每格 10 mm
-  const S = 2048, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = 104, u = (S - 2 * m) / 20;
-  g.fillStyle = '#1d6f5f'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i <= 20; i++) for (const s of [0, 1]) { g.strokeStyle = i % 5 ? '#ffffff3a' : '#ffffff96'; g.lineWidth = i % 5 ? 2 : 4; g.beginPath(); const p = m + i * u; s ? (g.moveTo(p, m), g.lineTo(p, S - m)) : (g.moveTo(m, p), g.lineTo(S - m, p)); g.stroke(); }
-  g.fillStyle = '#ffffffc0'; g.font = '600 34px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let i = 0; i <= 20; i += 5) { const t = i * 10 - 100; g.fillText(t, m + i * u, S - m / 2); g.fillText(-t, m / 2, m + i * u); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  const w = 200 * S / (S - 2 * m), o = new THREE.Mesh(new THREE.PlaneGeometry(w, w), new THREE.MeshStandardMaterial({ map: t, roughness: .95, envMapIntensity: .5 }));
-  o.rotation.x = -Math.PI / 2; o.position.y = -.05; o.receiveShadow = true; scene.add(o); return o;
+const mat = (() => { // 薄荷綠工作桌：中間是 200 mm 的墊子（每格 10 mm），外圍桌面往遠處淡出
+  const g0 = new THREE.Group(), S = 2048, u = S / 20, mk = () => { const c = document.createElement('canvas'); c.width = c.height = S; return [c, c.getContext('2d')]; };
+  const grid = (g, a, b) => { for (let i = 0; i <= 20; i++) for (const s of [0, 1]) { g.strokeStyle = i % 5 ? a : b; g.lineWidth = i % 5 ? 2.5 : 6; g.beginPath(); s ? (g.moveTo(i * u, 0), g.lineTo(i * u, S)) : (g.moveTo(0, i * u), g.lineTo(S, i * u)); g.stroke(); } };
+  const tex = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+  const [c1, a] = mk(); a.fillStyle = '#a0c9b4'; a.fillRect(0, 0, S, S); grid(a, '#6a9f8666', '#55907499');
+  a.fillStyle = '#3f7a5e'; a.font = '700 38px system-ui,sans-serif'; a.textBaseline = 'middle'; for (let i = 5; i < 20; i += 5) { const t = i * 10 - 100; a.textAlign = 'left'; a.fillText(t, i * u + 10, S - 32); if (t) a.fillText(-t, 12, i * u - 28); }
+  const [c2, b] = mk(); b.fillStyle = '#b3d3c2'; b.fillRect(0, 0, S, S); grid(b, '#8fb8a300', '#8fb8a3aa');
+  const M = (c, x) => new THREE.MeshStandardMaterial({ map: tex(c), roughness: .95, envMapIntensity: .6, ...x });
+  const pad = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), M(c1, { fog: false })), t2 = M(c2, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }); t2.map.wrapS = t2.map.wrapT = THREE.RepeatWrapping; t2.map.repeat.set(12, 12); t2.map.offset.set(.5, .5);
+  const side = new THREE.Mesh(new THREE.BoxGeometry(200, 1.6, 200), new THREE.MeshStandardMaterial({ color: '#6fa58b', roughness: .9, fog: false })); side.position.y = -.9;
+  const desk = new THREE.Mesh(new THREE.CircleGeometry(1200, 64), t2); desk.position.y = -1.7; pad.position.y = -.05;
+  for (const o of [pad, desk]) { o.rotation.x = -Math.PI / 2; o.receiveShadow = true; } g0.add(desk, side, pad); g0.userData.tint = [pad, desk, side]; scene.add(g0); return g0;
 })();
 const orbit = new OrbitControls(camera, canvas); orbit.enableDamping = true; orbit.dampingFactor = .16; orbit.target.set(0, 26, 0); orbit.maxDistance = 3000; orbit.minDistance = 5;
 orbit.addEventListener('change', () => dirty = true);
 const tc = new TransformControls(camera, canvas), pivot = new THREE.Object3D(); scene.add(pivot, tc.getHelper()); tc.setSize(matchMedia('(pointer:coarse)').matches ? 1.05 : .85);
 tc.addEventListener('change', () => dirty = true);
 let dirty = true;
-const theme = () => { if (APP && $('load').hidden) APP.ready(getComputedStyle($('bar')).backgroundColor); scene.background = new THREE.Color(getComputedStyle(document.body).backgroundColor); dirty = true; };
+const wall = (a, b) => { const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d'), r = g.createRadialGradient(128, 190, 10, 128, 190, 360); r.addColorStop(0, a); r.addColorStop(1, b); g.fillStyle = r; g.fillRect(0, 0, 256, 512); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+const WALL = {}, isDark = () => { const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g).map(Number); return c[0] + c[1] + c[2] < 380; };
+const theme = () => {
+  const d = isDark(); if (APP && $('load').hidden) APP.ready(getComputedStyle($('bar')).backgroundColor);
+  scene.background = WALL[d] ||= d ? wall('#4a4035', '#1f1b16') : wall('#fff9ea', '#eadcc0'); scene.fog = new THREE.Fog(d ? '#332c24' : '#f4ead4', 330, 900);
+  for (const o of mat.userData.tint) { o.userData.c ||= o.material.color.clone(); o.material.color.copy(o.userData.c).multiplyScalar(d ? .42 : 1); } dirty = true;
+};
 theme(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);
 const themeMo = new MutationObserver(theme); themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-const sizeRo = new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (busy) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const l of fat) l.material.resolution.set(w, h); dirty = true; });
+const sizeRo = new ResizeObserver(() => { const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return; if (busy) return; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const l of fat) l.material.resolution.set(w, h); shift(); dirty = true; });
 const fat = [];
 let busy = false, anim = false, playing = false, T = 0, lastT = 0;
 function frame() { requestAnimationFrame(frame); if (busy) return; const now = performance.now(); if (playing) { T = (T + Math.min(.1, (now - lastT) / 1000)) % doc.len; applyPose(); showTime(); } lastT = now; if (fly) fly(); orbit.update(); if (dirty) { dirty = false; renderer.render(scene, camera); } }
 
 // ---- 文件狀態 ----
 const PAL = ['#f2f0ea', '#9aa5a1', '#2b3331', '#ff6a3d', '#ffc53d', '#4bb074', '#3d9be0', '#7a63d1', '#e2557b', '#ffb8a0', '#b9824f', '#7ad1c8', '#8a2f22', '#ffe9b0', '#c7dcef', '#111111'];
-let doc = { name: '小機器人（範例）', len: 4, objs: [] }, sel = [], mode = 'obj', sub = new Set(), hist = [], hi = -1, op = null, uid = 1;
+let doc = { name: '小機器人', len: 4, objs: [] }, sel = [], mode = 'obj', sub = new Set(), hist = [], hi = -1, op = null, uid = 1;
 let tool = 'translate', multi = false, boxSel = false, snap = false, local = true, xray = false, autoCo = true, brush = 'grab', bSize = 18, bPow = 50, sym = false, fast = false, drawing = null;
 const obj = id => doc.objs.find(o => o.id === id), act = () => obj(sel[sel.length - 1]);
 const newObj = (name, mesh, x = {}) => ({ id: uid++, name, mesh, color: '#ff6a3d', metal: 0, rough: .55, alpha: 1, smooth: true, show: true, lock: false, p: [0, 0, 0], q: [0, 0, 0, 1], s: [1, 1, 1], ...x });
@@ -121,7 +132,7 @@ function sync() {
   const live = new Set();
   for (const o of doc.objs) {
     live.add(o.id); let w = views.get(o.id);
-    if (!w) { const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.id = o.id; const line = new THREE.Mesh(mesh.geometry, outlineMat); line.raycast = () => { }; mesh.add(line); scene.add(mesh); views.set(o.id, w = { mesh, line, rec: {} }); }
+    if (!w) { const mesh = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })); mesh.castShadow = mesh.receiveShadow = true; mesh.userData.id = o.id; const line = new THREE.Mesh(mesh.geometry, outlineMat); line.raycast = () => { }; mesh.add(line); scene.add(mesh); views.set(o.id, w = { mesh, line, rec: {} }); }
     if (w.rec !== o) {
       if (w.rec.mesh !== o.mesh || w.rec.color !== o.color || w.rec.smooth !== o.smooth) w.mesh.geometry = w.line.geometry = buildGeo(o, w.rec.mesh && w.mesh.geometry);
       w.mesh.position.fromArray(o.p); w.mesh.quaternion.fromArray(o.q); w.mesh.scale.fromArray(o.s); w.mesh.visible = o.show; w.mesh.updateMatrixWorld();
@@ -284,19 +295,19 @@ addEventListener('pointerup', up); addEventListener('pointercancel', up);
 // params：{鍵:[名稱, 初值, 最小, 最大, 間距] | [名稱, 布林] | [名稱, 字串] | [名稱, 初值, [[值,文字]...]]}
 function openOp(title, params, run, note) {
   if (op) closeOp(true); const P = {}; for (const k in params) P[k] = params[k][1];
-  op = { base: snapState(), P, run, title }; const box = $('op'); box.hidden = false; $('info').hidden = true;
-  box.innerHTML = `<header><b>${title}</b><button id="op-x" aria-label="取消">取消</button><button id="op-ok" class="main">${icon('ok')}完成</button></header>${note ? `<p class="dim">${note}</p>` : ''}` + Object.entries(params).map(([k, [n, v, a, b, s]]) =>
+  op = { base: snapState(), P, run, title }; const box = $('op'); box.hidden = false; document.body.classList.add('op'); $('info').hidden = true;
+  box.innerHTML = `<header><b>${title}</b><button id="op-x">取消</button><button id="op-ok" class="main">${icon('ok')}完成</button></header>${note ? `<p class="dim">${note}</p>` : ''}` + Object.entries(params).map(([k, [n, v, a, b, s]]) =>
     typeof v === 'boolean' ? `<label class="check"><input type="checkbox" id="op-${k}" data-k="${k}" ${v ? 'checked' : ''}>${n}</label>` :
       Array.isArray(a) ? `<div class="row two"><span>${n}</span><div class="seg">${a.map(([x, t]) => `<button data-k="${k}" data-v="${x}" aria-pressed="${x === v}">${t}</button>`).join('')}</div></div>` :
         typeof v === 'string' ? `<label class="row two"><span>${n}</span><input type="text" id="op-${k}" data-k="${k}" value="${esc(v)}" maxlength="40"></label>` :
           `<div class="row"><label for="op-${k}">${n}</label><input type="range" id="op-${k}" data-k="${k}" min="${a}" max="${b}" step="${s}" value="${v}"><input type="number" id="opn-${k}" data-k="${k}" step="${s}" value="${v}" inputmode="decimal" aria-label="${n}"></div>`).join('');
   let q; const go = () => { cancelAnimationFrame(q); q = requestAnimationFrame(runOp); };
-  box.oninput = e => { const t = e.target, k = t.dataset.k; if (!k) return; P[k] = t.type === 'checkbox' ? t.checked : t.type === 'text' ? t.value : (Number.isFinite(t.valueAsNumber) ? t.valueAsNumber : P[k]); if (t.type === 'range') $('opn-' + k).value = P[k]; if (t.type === 'number') { const [, , a, , s] = params[k]; if (s === 1) P[k] = Math.max(a, Math.min(params[k][3], Math.round(P[k]))); $('op-' + k).value = P[k]; } go(); };
+  box.oninput = e => { const t = e.target, k = t.dataset.k; if (!k) return; P[k] = t.type === 'checkbox' ? t.checked : t.type === 'text' ? t.value : (Number.isFinite(t.valueAsNumber) ? t.valueAsNumber : P[k]); if (t.type === 'range') $('opn-' + k).value = P[k]; if (t.type === 'number') { const [, , a, , s] = params[k]; if (s === 1) P[k] = Math.max(a, Math.min(params[k][3], Math.round(P[k]))); $('op-' + k).value = P[k]; paint($('op-' + k)); } go(); };
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.id === 'op-x') return closeOp(false); if (b.id === 'op-ok') return closeOp(true); const k = b.dataset.k; P[k] = b.dataset.v; for (const x of box.querySelectorAll(`[data-k="${k}"]`)) x.setAttribute('aria-pressed', x === b); go(); };
-  runOp();
+  paintAll(box); runOp();
 }
 function runOp() { if (!op) return; const b = op.base; doc = { name: doc.name, len: b.len, objs: b.objs }; sel = [...b.sel]; sub = new Set(b.sub); op.err = null; try { op.run(op.P); } catch (e) { console.error(e); op.err = e; toast('這組數值算不出結果，請換一個試試'); doc.objs = b.objs; } refresh(); }
-function closeOp(ok) { const o = op; if (!o) return; op = null; $('op').hidden = true; $('info').hidden = false; if (ok && !o.err && doc.objs !== o.base.objs) commit(); else restore(o.base); }
+function closeOp(ok) { const o = op; if (!o) return; op = null; $('op').hidden = true; document.body.classList.remove('op'); $('info').hidden = false; if (ok && !o.err && doc.objs !== o.base.objs) commit(); else restore(o.base); }
 
 // ---- 新增形狀 ----
 const N = v => ['邊數', v, 3, 96, 1], mm = (n, v, a = .5, b = 200) => [n, v, a, b, .5];
@@ -341,7 +352,7 @@ const IMG = {
 const AIERR = { images_unavailable: '這裡不能使用 AI 看圖，請登入 Claude 後從 Claude 開啟這個頁面', not_granted: '沒有允許使用 Claude，所以沒有產生模型。重新整理頁面後可以再試', sampling_disabled: '這個帳號目前不能在頁面裡使用 Claude', rate_limited: '用量已達上限或太頻繁，請稍後再試', session_expired: '登入過期了，請重新登入 Claude', image_rejected: '這張圖片無法讀取，請換一張', refused: 'Claude 無法處理這張圖片，請換一張或改用其他做法', invalid_json: '這次沒有產生完整的模型，請再試一次' };
 async function askAI(im, hint) {
   const ctl = new AbortController(), t0 = Date.now(); let n = 0;
-  card('AI 拼模型', `<p id="i-st" role="status">Claude 正在看圖片…</p><p class="dim">通常要一到數分鐘，第一次會先請你允許使用 Claude。關掉這個視窗也會繼續做，好了會自動放上工作台。</p><button data-k="stop" style="background:var(--fill)">停止</button>`, () => ctl.abort());
+  card('AI 拼模型', `<p id="i-st" role="status">Claude 正在看圖片…</p><p class="dim">通常要一到數分鐘，第一次會先請你允許使用 Claude。關掉這個視窗也會繼續做，好了會自動放上工作台。</p><button data-k="stop" class="clay">停止</button>`, () => ctl.abort());
   const tick = setInterval(() => { const e = $('i-st'); if (e) e.textContent = `${n ? `已經做了 ${n} 個零件` : 'Claude 正在看圖片、想結構'}…（${Math.round((Date.now() - t0) / 1000)} 秒）`; }, 500);
   try {
     const r = await aiModel(im, hint, { signal: ctl.signal, onCount: x => n = x }); if ($('i-st')) $('pop').hidden = true; addParts(r);
@@ -355,10 +366,10 @@ function addParts(r) {
   doc.objs = [...doc.objs, ...os]; sel = os.map(o => o.id); mode = 'obj'; sub.clear(); commit(); focus([.38, .3, .87]); toast(`「${r.name}」完成，共 ${os.length} 個零件。按「合併」可以變成一個物件`);
 }
 // 畫輪廓
-function startDraw() { if (op) closeOp(true); setMode('obj'); sel = []; drawing = []; flyTo(new THREE.Vector3(0, 110 / Math.tan(19 * Math.PI / 180) / Math.min(1, camera.aspect), .3), new THREE.Vector3()); refresh(); $('op').hidden = false; $('op').oninput = null; $('op').innerHTML = `<header><b>畫輪廓</b><button id="d-back">退一點</button><button id="d-x">取消</button><button id="d-ok" class="main">完成</button></header><p class="dim">在墊子上依序點出形狀，每點一下加一個角（對齊 1 mm），點回第一點就會變成立體。</p>`; $('op').onclick = e => { const i = e.target.closest('button')?.id; if (i === 'd-back') { drawing.pop(); drawLine(); } if (i === 'd-x') endDraw(false); if (i === 'd-ok') endDraw(true); }; }
+function startDraw() { if (op) closeOp(true); setMode('obj'); sel = []; drawing = []; flyTo(new THREE.Vector3(0, 110 / Math.tan(19 * Math.PI / 180) / Math.min(1, camera.aspect), .3), new THREE.Vector3()); refresh(); document.body.classList.add('op'); $('op').hidden = false; $('op').oninput = null; $('op').innerHTML = `<header><b>畫輪廓</b><button id="d-back">退一點</button><button id="d-x">取消</button><button id="d-ok" class="main">完成</button></header><p class="dim">在墊子上依序點出形狀，每點一下加一個角（對齊 1 mm），點回第一點就會變成立體。</p>`; $('op').onclick = e => { const i = e.target.closest('button')?.id; if (i === 'd-back') { drawing.pop(); drawLine(); } if (i === 'd-x') endDraw(false); if (i === 'd-ok') endDraw(true); }; }
 function drawLine() { const a = []; drawing.forEach((p, i) => { const q = drawing[i + 1] || p; a.push(p[0], .3, p[1], q[0], .3, q[1]); a.push(p[0] - 1, .3, p[1], p[0] + 1, .3, p[1], p[0], .3, p[1] - 1, p[0], .3, p[1] + 1); }); setFat(pen, a); dirty = true; }
 function drawTap(pos) { ray.setFromCamera(ptr.set(pos[0] / pos[2] * 2 - 1, 1 - pos[1] / pos[3] * 2), camera); const q = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()); if (!q) return; if (drawing.length > 2) { const s = toScreen([drawing[0][0], 0, drawing[0][1]], new THREE.Matrix4(), pos[2], pos[3]); if (Math.hypot(s[0] - pos[0], s[1] - pos[1]) < 22) return endDraw(true); } const n = [Math.round(q.x), Math.round(q.z)], l = drawing[drawing.length - 1]; if (!l || l[0] !== n[0] || l[1] !== n[1]) drawing.push(n); drawLine(); }
-function endDraw(ok) { const d = drawing; if (ok && d.length < 3) return toast('至少要點三個角'); drawing = null; pen.visible = false; $('op').hidden = true; if (!ok) return refresh(); const x = Math.round(d.reduce((s, p) => s + p[0], 0) / d.length), z = Math.round(d.reduce((s, p) => s + p[1], 0) / d.length), id = uid++; view('iso'); openOp('輪廓高度', { h: mm('高', 15) }, P => place(newObj('自畫形狀', G.extrudeShape([{ pts: d.map(p => [p[0] - x, p[1] - z]) }], P.h), { id, p: [x, 0, z], color: '#4bb074', smooth: false }))); focus([.46, .5, .76]); }
+function endDraw(ok) { const d = drawing; if (ok && d.length < 3) return toast('至少要點三個角'); drawing = null; pen.visible = false; $('op').hidden = true; document.body.classList.remove('op'); if (!ok) return refresh(); const x = Math.round(d.reduce((s, p) => s + p[0], 0) / d.length), z = Math.round(d.reduce((s, p) => s + p[1], 0) / d.length), id = uid++; view('iso'); openOp('輪廓高度', { h: mm('高', 15) }, P => place(newObj('自畫形狀', G.extrudeShape([{ pts: d.map(p => [p[0] - x, p[1] - z]) }], P.h), { id, p: [x, 0, z], color: '#4bb074', smooth: false }))); focus([.46, .5, .76]); }
 
 // ---- 編輯指令 ----
 const need = (n, msg) => { if (n) return true; toast(msg); return false; };
@@ -424,11 +435,11 @@ const TB = {
   sculpt: []
 };
 const BR = [['grab', '拉動', 'grab'], ['infl', '膨脹', 'infl'], ['dent', '凹陷', 'dent'], ['smooth', '抹平', 'smooth'], ['flat', '壓平', 'flat']];
-const btn = (id, t, ic, on, dis) => `<button data-c="${id}" ${on === undefined ? '' : `aria-pressed="${!!on}"`} ${dis ? 'disabled' : ''}>${icon(ic)}${t}</button>`;
+const btn = (id, t, ic, on, dis, cl = 'clay') => `<button class="${cl}" data-c="${id}" ${on === undefined ? '' : `aria-pressed="${!!on}"`} ${dis ? 'disabled' : ''}>${icon(ic)}${t}</button>`;
 let tbKey = '';
 function toolbar() {
-  const h = anim ? ATB.map(x => { if (x === '-') return '<i></i>'; const [c, t, i, n] = x.split(' '); return btn(c, t, i, undefined, n && !sel.length); }).join('') : mode === 'sculpt' ? BR.map(([k, t, i]) => btn('b:' + k, t, i, brush === k)).join('') + `<i></i><label>筆刷大小<input type="range" id="bsize" min="4" max="60" value="${bSize}"></label><label>強度<input type="range" id="bpow" min="5" max="100" value="${bPow}"></label>${btn('sym', '左右對稱', 'sym', sym)}${btn('cc', '增加細節', 'sub')}` : TB[mode].map(x => { if (x === '-') return '<i></i>'; const [c, t, i, n] = x.split(' '); return btn(c, t, i, undefined, n && !sel.length); }).join('');
-  if (h !== tbKey) { const mk = anim ? 'anim' : mode, keep = tbKey && $('tools').dataset.m === mk ? $('tools').scrollLeft : 0; $('tools').innerHTML = tbKey = h; $('tools').dataset.m = mk; $('tools').scrollLeft = keep; }
+  const h = anim ? ATB.map(x => { if (x === '-') return '<i></i>'; const [c, t, i, n] = x.split(' '); return btn(c, t, i, PRE[c] ? (sel.length ? sel.map(obj) : doc.objs).some(o => o.fx?.some(f => f.k === c)) : undefined, n && !sel.length); }).join('') : mode === 'sculpt' ? BR.map(([k, t, i]) => btn('b:' + k, t, i, brush === k)).join('') + `<i></i><label>筆刷大小<input type="range" id="bsize" min="4" max="60" value="${bSize}"></label><label>強度<input type="range" id="bpow" min="5" max="100" value="${bPow}"></label>${btn('sym', '左右對稱', 'sym', sym)}${btn('cc', '增加細節', 'sub')}` : TB[mode].map(x => { if (x === '-') return '<i></i>'; const [c, t, i, n] = x.split(' '); return btn(c, t, i, undefined, n && !sel.length); }).join('');
+  if (h !== tbKey) { const mk = anim ? 'anim' : mode, keep = tbKey && $('tools').dataset.m === mk ? $('tools').scrollLeft : 0; $('tools').innerHTML = tbKey = h; paintAll($('tools')); $('tools').dataset.m = mk; $('tools').scrollLeft = keep; }
 }
 $('tools').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; if (c.startsWith('b:')) { brush = c.slice(2); return refresh(); } if (c === 'sym') { sym = !sym; return refresh(); } run(c); };
 $('tools').oninput = e => { if (e.target.id === 'bsize') bSize = +e.target.value; if (e.target.id === 'bpow') bPow = +e.target.value; };
@@ -446,17 +457,20 @@ function setMode(m) {
 $('modes').innerHTML = [['obj', '物件'], ['v', '點'], ['e', '線'], ['f', '面'], ['sculpt', '雕刻'], ['anim', '動畫']].map(([k, t]) => `<button data-m="${k}">${t}</button>`).join('');
 $('modes').onclick = e => { const m = e.target.closest('button')?.dataset.m; if (m) setMode(m); };
 
-const RAIL = [['none', '選取', 'pick'], ['translate', '移動', 'move'], ['rotate', '旋轉', 'rot'], ['scale', '縮放', 'scale'], 0, ['multi', '多選', 'multi'], ['box', '框選', 'boxs'], ['snap', '對齊', 'snap'], ['local', '跟隨', 'axis'], ['xray', '透視', 'xray'], ['co', '同平面', 'plane']];
+const RAIL = [['none', '選取', 'pick'], ['translate', '移動', 'move'], ['rotate', '旋轉', 'rot'], ['scale', '縮放', 'scale']], TOG = [['multi', '多選'], ['box', '框選', 'ove'], ['snap', '對齊'], ['local', '跟隨'], ['xray', '透視', 'e'], ['co', '同平面', 'e']];
 let rlKey = '';
-function rail() { const on = { multi, box: boxSel, snap, local, xray, co: autoCo }, h = RAIL.filter(r => !r || !['xray', 'co'].includes(r[0]) || (mode !== 'obj' && mode !== 'sculpt')).map(r => r ? btn(r[0], r[1], r[2], r[0] in on ? on[r[0]] : tool === r[0]) : '<hr>').join(''); if (h !== rlKey) $('rail').innerHTML = rlKey = h; }
+function rail() {
+  const on = { multi, box: boxSel, snap, local, xray, co: autoCo }, w = anim ? 'a' : mode === 'obj' ? 'o' : 'e', h = mode === 'sculpt' ? '' : RAIL.map(r => btn(r[0], r[1], r[2], tool === r[0], 0, '')).join(''), g = mode === 'sculpt' ? '' : TOG.filter(t => !t[2] || t[2].includes(w)).map(t => `<button data-c="${t[0]}" aria-pressed="${on[t[0]]}">${t[1]}<u></u></button>`).join('');
+  $('rail').hidden = !h; if (h + g !== rlKey) { rlKey = h + g; $('rail').innerHTML = h; $('tog').innerHTML = g; }
+}
 const TIP = { multi: ['多選：點一下加選，再點取消', '單選'], box: ['框選：拖曳畫出範圍，兩指可轉視角', '拖曳恢復成轉視角'], snap: ['對齊：移動 1 mm、旋轉 15°', '不對齊'], local: ['把手跟著物件或面的方向', '把手固定朝世界方向'], xray: ['透視：可以選到背面', '只選看得到的'], co: ['同平面的三角面會一起選', '三角面逐一選'] };
-$('rail').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; let v; if (c === 'multi') v = multi = !multi; else if (c === 'box') v = boxSel = !boxSel; else if (c === 'snap') v = snap = !snap; else if (c === 'local') v = local = !local; else if (c === 'xray') v = xray = !xray; else if (c === 'co') v = autoCo = !autoCo; else tool = c; if (TIP[c]) toast(TIP[c][v ? 0 : 1]); refresh(); };
+$('rail').onclick = $('tog').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (!c) return; let v; if (c === 'multi') v = multi = !multi; else if (c === 'box') v = boxSel = !boxSel; else if (c === 'snap') v = snap = !snap; else if (c === 'local') v = local = !local; else if (c === 'xray') v = xray = !xray; else if (c === 'co') v = autoCo = !autoCo; else tool = c; if (TIP[c]) toast(TIP[c][v ? 0 : 1]); refresh(); };
 
 // ---- 視角 ----
 let fly = null;
 function flyTo(pos, tgt) { const p0 = camera.position.clone(), t0 = orbit.target.clone(), s = performance.now(), D = matchMedia('(prefers-reduced-motion:reduce)').matches ? 1 : 320; fly = () => { const k = Math.min(1, (performance.now() - s) / D), e = 1 - (1 - k) ** 3; camera.position.lerpVectors(p0, pos, e); orbit.target.lerpVectors(t0, tgt, e); dirty = true; if (k >= 1) fly = null; }; }
 function view(k) { const d = Math.max(60, camera.position.distanceTo(orbit.target)), D = { front: [0, .001, 1], right: [1, .001, 0], top: [0, 1, .001], iso: [.46, .5, .76] }[k]; flyTo(new THREE.Vector3(...D).normalize().multiplyScalar(d).add(orbit.target), orbit.target.clone()); }
-function focus(dir) { const os = sel.length ? sel.map(obj) : doc.objs.filter(o => o.show); if (!os.length) return; const b = new THREE.Box3(), free = op && stage.clientWidth < 700 ? 1 - $('op').offsetHeight / stage.clientHeight : 1; for (const o of os) { const q = G.bounds(worldMesh(o)); b.expandByPoint(new THREE.Vector3(...q.min)); b.expandByPoint(new THREE.Vector3(...q.max)); } const s = b.getBoundingSphere(new THREE.Sphere()), d = Math.max(20, s.radius / Math.sin(19 * Math.PI / 180) * 1.2 / Math.min(1, camera.aspect, free)); if (free < 1) { op.dy = $('op').offsetHeight / 2; shift(); } flyTo((dir ? new THREE.Vector3(...dir) : camera.position.clone().sub(orbit.target)).normalize().multiplyScalar(d).add(s.center), s.center); }
+function focus(dir) { const os = sel.length ? sel.map(obj) : doc.objs.filter(o => o.show); if (!os.length) return; const b = new THREE.Box3(), free = op && stage.clientWidth < 700 ? 1 - $('op').offsetHeight / stage.clientHeight : 1; for (const o of os) { const q = G.bounds(worldMesh(o)); b.expandByPoint(new THREE.Vector3(...q.min)); b.expandByPoint(new THREE.Vector3(...q.max)); } const s = b.getBoundingSphere(new THREE.Sphere()), d = Math.max(20, s.radius / Math.sin(19 * Math.PI / 180) * 1.2 / Math.min(1, camera.aspect * (free === 1 && stage.clientWidth < 700 ? .84 : 1), free)); if (free < 1) { op.dy = $('op').offsetHeight / 2; shift(); } flyTo((dir ? new THREE.Vector3(...dir) : camera.position.clone().sub(orbit.target)).normalize().multiplyScalar(d).add(s.center), s.center); }
 $('views').innerHTML = [['front', '前'], ['right', '右'], ['top', '上'], ['iso', '3D']].map(([k, t]) => `<button data-v="${k}" aria-label="${t}視角">${t}</button>`).join('') + `<button data-v="fit" aria-label="對焦選取的物件">${icon('focus')}</button>`;
 $('views').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) v === 'fit' ? focus() : view(v); };
 
@@ -472,7 +486,7 @@ function side() {
   $('props').innerHTML = `<h2>尺寸與位置</h2><div class="nums"><span></span><b>X 左右</b><b>Y 上下</b><b>Z 前後</b></div>${row('d', '尺寸', b.map((x, i) => Math.abs(x * o.s[i])))}<label class="check"><input type="checkbox" id="p-ratio" ${ratio ? 'checked' : ''}>等比例縮放</label>${row('p', '位置', o.p)}${row('r', '角度', [e.x, e.y, e.z].map(x => x * 180 / Math.PI))}
   <h2>${mode === 'f' && sub.size ? `顏色（選到的 ${sub.size} 個面）` : '顏色'}</h2><div id="sw">${PAL.map(c => `<button data-col="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${c === tint}"></button>`).join('')}</div><label class="check"><input type="color" id="p-col" value="${tint}" style="width:54px;height:40px;padding:2px">自訂顏色</label>
   <h2>材質</h2>${[['metal', '金屬感'], ['rough', '粗糙度'], ['alpha', '不透明']].map(([k, t]) => `<label class="row two"><span>${t}</span><input type="range" id="p-${k}" data-m="${k}" min="${k === 'alpha' ? .1 : 0}" max="1" step=".01" value="${o[k]}"></label>`).join('')}<label class="check"><input type="checkbox" id="p-smooth" ${o.smooth ? 'checked' : ''}>曲面顯示得平滑</label>
-  <h2>名稱</h2><label class="row two" style="grid-template-columns:1fr"><input type="text" id="p-name" maxlength="40" value="${esc(o.name)}" aria-label="物件名稱"></label><p class="dim">${o.mesh.v.length} 點・${o.mesh.f.length} 面</p>`;
+  <h2>名稱</h2><label class="row two" style="grid-template-columns:1fr"><input type="text" id="p-name" maxlength="40" value="${esc(o.name)}" aria-label="物件名稱"></label><p class="dim">${o.mesh.v.length} 點・${o.mesh.f.length} 面</p>`; paintAll($('props'));
 }
 let ratio = true, fastDone = false;
 $('list').onclick = e => { const b = e.target.closest('button'), id = +e.target.closest('.ob')?.dataset.id; if (!b || !id) return; if (op) closeOp(true); const o = obj(id), a = b.dataset.a; if (!o) return; if (a === 'pick') { if (mode !== 'obj') { sel = [id]; sub.clear(); } else sel = multi || e.shiftKey || e.ctrlKey ? (sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]) : [id]; refresh(); } else { upd(id, { [a]: !o[a] }); if (a === 'show' && o.show && mode !== 'obj' && sel.includes(id)) setMode('obj'); commit(); } };
@@ -496,11 +510,12 @@ $('props').onchange = e => {
 // ---- 彈出視窗 ----
 function card(title, html, on) { $('card').innerHTML = `<header><h2>${title}</h2><button data-x aria-label="關閉">${icon('x')}</button></header>${html}`; $('pop').hidden = false; $('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('pop').hidden = true; if (!('x' in b.dataset)) on(b.dataset.k); }; $('card').querySelector('button').focus(); }
 $('pop').onclick = e => { if (e.target === $('pop')) $('pop').hidden = true; };
-const shapeCard = () => card('新增', `<div class="grid">${Object.entries(SHAPES).map(([k, [n]]) => `<button data-k="${k}">${icon(k)}${n}</button>`).join('')}</div><h2 style="font-size:16px;margin:16px 0 8px">從內容產生</h2><div class="grid"><button data-k="!text">${icon('text')}立體文字</button><button data-k="!pen">${icon('pen')}畫輪廓</button><button data-k="!img">${icon('img')}圖片轉 3D</button><button data-k="!open">${icon('open')}匯入模型</button></div>`, k => k === '!text' ? addText() : k === '!pen' ? startDraw() : k === '!img' ? $('f-img').click() : k === '!open' ? $('f-model').click() : addShape(k));
-const actRow = (k, ic, t, s) => `<button data-k="${k}">${icon(ic)}<span>${t}<small>${s}</small></span></button>`;
+const QUICK = [['img', 'img', '圖片轉 3D', 'org'], ['text', 'text', '立體文字', 'yel'], ['pen', 'pen', '畫輪廓', 'mint'], ['open', 'open', '匯入模型', 'sky']];
+const shapeCard = () => card('新增', `<div class="quick">${QUICK.map(([k, i, t, c]) => `<button class="clay" data-k="!${k}" style="--c:var(--${c});--e:var(--${c}2)">${icon(i)}${t}</button>`).join('')}</div><h3>基本形狀</h3><div class="grid">${Object.entries(SHAPES).map(([k, [n]]) => `<button class="clay" data-k="${k}"><img src="./shapes/sh-${k}.webp" alt="" width="46" height="46">${n}</button>`).join('')}</div>`, k => k === '!text' ? addText() : k === '!pen' ? startDraw() : k === '!img' ? $('f-img').click() : k === '!open' ? $('f-model').click() : addShape(k));
+const actRow = (k, ic, t, s) => `<button class="clay" data-k="${k}">${icon(ic)}<span>${t}<small>${s}</small></span></button>`;
 $('b-file').onclick = () => card('檔案', `<div class="act">${actRow('open', 'open', '開啟或匯入', 'STL、OBJ、GLB，或之前存的專案檔')}${actRow('img', 'img', '圖片轉 3D', '用照片、插畫或標誌產生模型')}${actRow('save', 'save', '儲存專案檔', '保留所有可編輯的資料，換裝置也能接著做')}${actRow('new', 'fresh', '開新的空白專案', '目前的內容可以按「復原」找回')}${actRow('demo', 'box', '放入範例機器人', '會動的，到「動畫」按播放看看')}${shop().paywall ? actRow('pro', 'star', '專業版', shop().ok ? '已購買，感謝支持' : '一次買斷，解鎖全部匯出格式') : ''}${actRow('help', 'help', '操作說明', '手勢、模式和快捷鍵')}</div><p class="dim">${APP ? '編輯內容會自動存在這支手機裡。' : '編輯內容會自動存在這台裝置的瀏覽器裡。'}</p>`, k => { if (k === 'pro') return proCard(); if (op) closeOp(true); if (k === 'open') $('f-model').click(); if (k === 'img') $('f-img').click(); if (k === 'save') out('json'); if (k === 'help') help(); if (k === 'new') { doc = { name: '未命名', len: 4, objs: [] }; sel = []; sub.clear(); mode = 'obj'; commit(); } if (k === 'demo') { demo(); commit(); focus(); } });
 $('b-export').onclick = () => { if (op) closeOp(true); if (!doc.objs.some(o => o.show)) return toast('目前沒有可以匯出的物件'); card('匯出', `<div class="act">${actRow('stl', 'box', 'STL', '3D 列印最通用，單色，單位 mm')}${actRow('3mf', 'paint', '3MF' + tag(), '3D 列印，保留顏色')}${actRow('glb', 'sphere', (APP ? 'GLB' : 'GLB（zip）') + tag(), doc.objs.some(moving) ? '含動畫，網頁、遊戲、Blender 都能播' : '網頁、遊戲、Blender，保留顏色和材質')}${actRow('obj', 'pyramid', 'OBJ（zip）' + tag(), '幾乎所有 3D 軟體都能開')}${actRow('video', 'film', '影片 MP4', '用目前視角拍攝動畫')}${actRow('png', 'cam', '畫面截圖', '目前視角的 PNG')}</div><p class="dim">只會匯出沒有隱藏的物件。STL、3MF、OBJ 不含動畫。</p>`, k => k === 'video' ? videoCard() : out(k)); };
-function help() { card('操作說明', `<dl><dt>轉視角</dt><dd>單指或滑鼠左鍵拖曳</dd><dt>縮放／平移</dt><dd>兩指，或滾輪／右鍵拖曳</dd><dt>選取</dt><dd>點一下；開「多選」可以加選</dd><dt>挖洞</dt><dd>先選主體，再加選當作刀的物件，按「挖除」</dd><dt>擠出</dt><dd>到「面」模式點一個面，按「擠出」後拉滑桿</dd><dt>動畫</dt><dd>到「動畫」模式選零件，按「揮手」等現成動作；或把時間往後拉、移動物件，會自動記錄中間的動作</dd><dt>雕刻</dt><dd>在模型上拖曳是雕，在空白處拖曳是轉視角</dd></dl><h2 style="font-size:16px;margin:14px 0 4px">電腦快捷鍵</h2><dl>${[['1–6', '物件、點、線、面、雕刻、動畫'], ['空白鍵', '動畫播放、暫停'], ['K', '記錄關鍵畫面'], ['G R S', '移動、旋轉、縮放'], ['E I B', '擠出、內縮、倒角'], ['A', '全選'], ['F', '對焦'], ['X', '透視'], ['Shift+A', '新增'], ['Shift+點', '加選'], ['Ctrl+D', '複製'], ['Delete', '刪除'], ['Ctrl+Z / Y', '復原、重做'], ['Enter / Esc', '完成、取消']].map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl>`, () => { }); }
+function help() { card('操作說明', `<dl><dt>轉視角</dt><dd>單指或滑鼠左鍵拖曳</dd><dt>縮放／平移</dt><dd>兩指，或滾輪／右鍵拖曳</dd><dt>選取</dt><dd>點一下；開「多選」可以加選</dd><dt>挖洞</dt><dd>先選主體，再加選當作刀的物件，按「挖除」</dd><dt>擠出</dt><dd>到「面」模式點一個面，按「擠出」後拉滑桿</dd><dt>動畫</dt><dd>到「動畫」模式選零件，按「揮手」等現成動作；或把時間往後拉、移動物件，會自動記錄中間的動作</dd><dt>雕刻</dt><dd>在模型上拖曳是雕，在空白處拖曳是轉視角</dd></dl><h3>電腦快捷鍵</h3><dl>${[['1–6', '物件、點、線、面、雕刻、動畫'], ['空白鍵', '動畫播放、暫停'], ['K', '記錄關鍵畫面'], ['G R S', '移動、旋轉、縮放'], ['E I B', '擠出、內縮、倒角'], ['A', '全選'], ['F', '對焦'], ['X', '透視'], ['Shift+A', '新增'], ['Shift+點', '加選'], ['Ctrl+D', '複製'], ['Delete', '刪除'], ['Ctrl+Z / Y', '復原、重做'], ['Enter / Esc', '完成、取消']].map(([k, t]) => `<dt><kbd>${k}</kbd></dt><dd>${t}</dd>`).join('')}</dl>`, () => { }); }
 $('b-help').onclick = help;
 function proCard() {
   const x = shop();
@@ -570,7 +585,7 @@ function refresh() {
 }
 
 // ---- 動畫 ----
-const ATB = ['spin 旋轉 rot', 'bounce 彈跳 bounce', 'float 漂浮 float', 'swing 搖擺 swing', 'wave 揮手 wave', 'move 來回 walk', 'pulse 心跳 heart', 'pop 登場 pop', '-', 'akey 記錄畫面 key 1', 'aback 回到起點 back 1', 'adel 刪這格 keyx 1', '-', 'aclear 清除動作 del', 'alen 長度 clock', 'avideo 輸出影片 film'];
+const ATB = ['spin 旋轉 rot', 'bounce 彈跳 bounce', 'float 漂浮 float', 'swing 搖擺 swing', 'wave 揮手 wave', 'move 來回 walk', 'pulse 心跳 heart', 'pop 登場 pop', '-', 'aback 回到起點 back 1', 'adel 刪這格 keyx 1', '-', 'aclear 清除動作 del', 'alen 長度 clock'];
 const targets = () => sel.length ? [...sel] : doc.objs.filter(o => o.show && !o.lock).map(o => o.id);
 const boxOf = ids => { const b = new THREE.Box3(); for (const id of ids) { const q = G.bounds(worldMesh(obj(id))); b.expandByPoint(new THREE.Vector3(...q.min)); b.expandByPoint(new THREE.Vector3(...q.max)); } return b; };
 function pivotOf(ids, how) { // 轉軸位置
@@ -608,24 +623,25 @@ Object.assign(ACMD, {
   avideo() { videoCard(); }
 });
 function play(v) { playing = v; lastT = performance.now(); $('b-play').innerHTML = icon(v ? 'pause' : 'play'); $('b-play').setAttribute('aria-label', v ? '暫停' : '播放'); gizmo(); if (!v) refresh(); dirty = true; }
-function showTime() { $('t-in').value = T; $('t-now').textContent = `${T.toFixed(1)} / ${doc.len} 秒`; }
+function showTime() { $('t-in').value = T; paint($('t-in')); $('t-now').textContent = `${T.toFixed(1)} / ${doc.len} 秒`; }
 let tkKey = '';
 function timeline() {
-  $('time').hidden = !anim; if (!anim) return; $('t-in').max = doc.len; showTime(); $('b-play').innerHTML = icon(playing ? 'pause' : 'play');
+  $('time').hidden = $('acts').hidden = !anim; document.body.classList.toggle('anim', anim); if (!anim) return; $('t-in').max = doc.len; showTime(); $('b-play').innerHTML = icon(playing ? 'pause' : 'play');
   const ts = [...new Set((sel.length ? sel.map(obj) : doc.objs).flatMap(o => (o.keys || []).map(k => +k.t.toFixed(2))))], h = ts.map(t => `<button data-t="${t}" style="left:${t / doc.len * 100}%" aria-label="跳到 ${t} 秒"></button>`).join(''); if (h !== tkKey) $('t-keys').innerHTML = tkKey = h;
 }
 $('b-play').onclick = () => play(!playing);
+$('acts').innerHTML = btn('akey', '記錄畫面', 'key') + btn('avideo', '輸出影片', 'film'); $('acts').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) ACMD[c](); };
 $('t-in').oninput = e => { if (playing) play(false); T = +e.target.value; applyPose(); showTime(); gizmo(); }; $('t-in').onchange = () => refresh();
 $('t-keys').onclick = e => { const t = e.target.dataset.t; if (t !== undefined) { if (playing) play(false); T = +t; refresh(); } };
 function videoCard() {
   if (op) closeOp(true); if (!doc.objs.some(o => o.show)) return toast('目前沒有可以輸出的物件');
   const pick = (id, t, os) => `<label class="row two"><span>${t}</span><select id="${id}">${os.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`;
-  card('輸出影片', `${pick('v-size', '尺寸', [['720x720', '正方形 720×720'], ['720x1280', '直式 720×1280（限動、短影音）'], ['1280x720', '橫式 1280×720'], ['1080x1080', '正方形 1080×1080' + tag()], ['1080x1920', '直式 1080×1920' + tag()], ['1920x1080', '橫式 1920×1080' + tag()]])}${pick('v-rep', '播放次數', [1, 2, 3, 5].map(n => [n, `${n} 次（${+(n * doc.len).toFixed(1)} 秒）`]))}${pick('v-bg', '背景', [['mat', '保留切割墊'], ['#ffffff', '白色'], ['#111111', '黑色'], ['#00ff00', '綠幕（剪片去背用）']])}<label class="check"><input type="checkbox" id="v-orb">鏡頭環繞一圈</label><p class="dim">用目前的視角拍攝，沒有聲音。輸出時請讓畫面保持開著。</p><button data-k="go" class="main" style="width:100%">開始輸出</button>`, () => $('v-size').value.includes('1080') && !PRO() ? proCard() : makeVideo({ size: $('v-size').value.split('x').map(Number), rep: +$('v-rep').value, bg: $('v-bg').value, orb: $('v-orb').checked }));
+  card('輸出影片', `${pick('v-size', '尺寸', [['720x720', '正方形 720×720'], ['720x1280', '直式 720×1280（限動、短影音）'], ['1280x720', '橫式 1280×720'], ['1080x1080', '正方形 1080×1080' + tag()], ['1080x1920', '直式 1080×1920' + tag()], ['1920x1080', '橫式 1920×1080' + tag()]])}${pick('v-rep', '播放次數', [1, 2, 3, 5].map(n => [n, `${n} 次（${+(n * doc.len).toFixed(1)} 秒）`]))}${pick('v-bg', '背景', [['mat', '保留工作桌'], ['#ffffff', '白色'], ['#111111', '黑色'], ['#00ff00', '綠幕（剪片去背用）']])}<label class="check"><input type="checkbox" id="v-orb">鏡頭環繞一圈</label><p class="dim">用目前的視角拍攝，沒有聲音。輸出時請讓畫面保持開著。</p><button data-k="go" class="main" style="width:100%">開始輸出</button>`, () => $('v-size').value.includes('1080') && !PRO() ? proCard() : makeVideo({ size: $('v-size').value.split('x').map(Number), rep: +$('v-rep').value, bg: $('v-bg').value, orb: $('v-orb').checked }));
 }
 async function makeVideo({ size, rep, bg, orb }) {
   const ctl = new AbortController(), keep = { sel, anim, T, fov: camera.fov, pos: camera.position.clone(), quat: camera.quaternion.clone(), pr: renderer.getPixelRatio(), bg: scene.background }; let r;
   playing = false; fly = null; sel = []; tc.detach(); anim = true; sync(); overlay(); busy = true;
-  card('正在輸出影片', '<p id="v-st" role="status">準備中…</p><progress id="v-pg" max="1" value="0" style="width:100%;accent-color:var(--hot)"></progress><p></p><button data-k="stop" style="background:var(--fill)">停止</button>', () => { }); const c0 = $('card').onclick; $('card').onclick = e => { if (e.target.closest('button')) ctl.abort(); c0(e); };
+  card('正在輸出影片', '<p id="v-st" role="status">準備中…</p><progress id="v-pg" max="1" value="0" style="width:100%;accent-color:var(--hot)"></progress><p></p><button data-k="stop" class="clay">停止</button>', () => { }); const c0 = $('card').onclick; $('card').onclick = e => { if (e.target.closest('button')) ctl.abort(); c0(e); };
   try {
     const half = Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect), a = size[0] / size[1]; camera.clearViewOffset(); renderer.setPixelRatio(1); renderer.setSize(...size, false); camera.aspect = a; camera.fov = Math.atan(half / Math.min(1, a)) * 360 / Math.PI; camera.updateProjectionMatrix();
     if (bg !== 'mat') { mat.visible = false; scene.background = new THREE.Color(bg); }
